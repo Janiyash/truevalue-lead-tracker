@@ -8,6 +8,8 @@ import { LeadTable } from '../components/dashboard/OverviewContent'
 
 type SortKey = 'newest' | 'oldest' | 'name'
 
+const PAGE_SIZE = 10
+
 interface AllLeadsContentProps {
   leads: Lead[]
   loading: boolean
@@ -36,6 +38,7 @@ export function AllLeadsContent({
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'all' | LeadStatus>('all')
   const [sort, setSort] = useState<SortKey>('newest')
+  const [page, setPage] = useState(1)
 
   const effectiveQuery = (globalSearch || query).trim().toLowerCase()
 
@@ -69,10 +72,16 @@ export function AllLeadsContent({
     })
   }, [leads, effectiveQuery, status, sort])
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageStart = (currentPage - 1) * PAGE_SIZE
+  const pageLeads = filtered.slice(pageStart, pageStart + PAGE_SIZE)
+
   const clear = () => {
     setQuery('')
     setStatus('all')
     setSort('newest')
+    setPage(1)
     onClearGlobalSearch()
   }
 
@@ -109,6 +118,7 @@ export function AllLeadsContent({
             value={globalSearch || query}
             onChange={(e) => {
               setQuery(e.target.value)
+              setPage(1)
 
               if (globalSearch) {
                 onClearGlobalSearch()
@@ -134,9 +144,10 @@ export function AllLeadsContent({
         {/* Status Filter */}
         <select
           value={status}
-          onChange={(e) =>
+          onChange={(e) => {
             setStatus(e.target.value as 'all' | LeadStatus)
-          }
+            setPage(1)
+          }}
           aria-label="Filter by status"
           className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
         >
@@ -158,9 +169,10 @@ export function AllLeadsContent({
 
           <select
             value={sort}
-            onChange={(e) =>
+            onChange={(e) => {
               setSort(e.target.value as SortKey)
-            }
+              setPage(1)
+            }}
             aria-label="Sort leads"
             className="h-9 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
           >
@@ -185,7 +197,7 @@ export function AllLeadsContent({
 
       {/* Leads Table */}
       <LeadTable
-        leads={filtered}
+        leads={pageLeads}
         loading={loading}
         error={error}
         onRetry={onRetry}
@@ -212,6 +224,45 @@ export function AllLeadsContent({
           )
         }
       />
+
+      {!loading && !error && filtered.length > PAGE_SIZE && (
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-600">
+            Showing{' '}
+            <span className="font-medium text-slate-900">{pageStart + 1}</span>–
+            <span className="font-medium text-slate-900">
+              {Math.min(pageStart + PAGE_SIZE, filtered.length)}
+            </span>{' '}
+            of{' '}
+            <span className="font-medium text-slate-900">{filtered.length}</span>{' '}
+            leads
+          </p>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={currentPage === 1}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              Previous
+            </Button>
+
+            <span className="text-sm text-slate-600">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={currentPage === totalPages}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

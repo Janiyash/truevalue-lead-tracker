@@ -5,10 +5,10 @@ A full-stack lead tracking application for managing customer enquiries, follow-u
 ## Features
 
 - **Dashboard overview** with lead counts by status, upcoming/overdue follow-ups, and recent activity
-- **Lead management** — create, view, edit, filter, search, and delete leads
+- **Lead management** — create, view, edit, filter, search, and delete leads, with 10 leads per page on the All Leads page
 - **Status workflow** — `New`, `Contacted`, `Won`, `Lost`
 - **Follow-up tracking** — upcoming and overdue follow-up dates
-- **Validation** — client-side Zod validation (React Hook Form) and matching server-side Zod validation; creating a lead requires all fields (name, unique email, Indian/international phone, status, follow-up date), while edits allow partial updates
+- **Validation** — client-side Zod validation (React Hook Form) and matching server-side Zod validation; creating a lead requires all fields (name, unique email, unique Indian/international phone, status, follow-up date), while edits allow partial updates
 - **Feedback UI** — loading states, error states, confirmation dialogs, and toasts
 
 ## Tech Stack
@@ -127,7 +127,7 @@ Example `POST /leads` body:
 }
 ```
 
-Validation errors return HTTP `400` with `{ "error": { "message", "details" } }`; duplicate emails return HTTP `409`.
+Validation errors return HTTP `400` with `{ "error": { "message", "details" } }`; duplicate emails or phone numbers return HTTP `409` with `details.field` set to `email` or `phone`.
 
 ## Data Model
 
@@ -138,7 +138,7 @@ Validation errors return HTTP `400` with `{ "error": { "message", "details" } }`
 | `id` | `String @id @default(uuid())` | UUID primary key |
 | `name` | `String` | Required, 2–100 characters |
 | `email` | `String?` | Unique (case-insensitive) when present, max 254 characters |
-| `phone` | `String?` | 7–15 digits when present |
+| `phone` | `String?` | 7–15 digits when present; unique after digit normalization (ignores formatting and a leading `+91`) |
 | `status` | `LeadStatus` | `New`, `Contacted`, `Won`, `Lost` (default `New`) |
 | `followUpDate` | `DateTime?` | Optional follow-up timestamp |
 | `createdAt` | `DateTime @default(now())` | Creation timestamp |

@@ -35,14 +35,27 @@ function toLeadResponse(lead: {
   }
 }
 
-function isUniqueEmailConflict(err: unknown): boolean {
-  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') return false
+function uniqueConflictError(err: unknown): HttpError | null {
+  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') return null
   const target = err.meta?.target
-  if (Array.isArray(target)) {
-    return target.some((t) => typeof t === 'string' && t.toLowerCase().includes('email'))
+  const parts = Array.isArray(target) ? target : typeof target === 'string' ? [target] : []
+  const text = parts
+    .filter((part): part is string => typeof part === 'string')
+    .join(' ')
+    .toLowerCase()
+  if (text.includes('phone')) {
+    return new HttpError(409, 'A lead with this phone number already exists.', {
+      field: 'phone',
+      code: 'DUPLICATE_PHONE',
+    })
   }
-  if (typeof target === 'string') return target.toLowerCase().includes('email')
-  return true
+  if (text.includes('email')) {
+    return new HttpError(409, 'A lead with this email already exists.', {
+      field: 'email',
+      code: 'DUPLICATE_EMAIL',
+    })
+  }
+  return null
 }
 
 export async function listLeads(_req: Request, res: Response, next: NextFunction) {
@@ -79,14 +92,8 @@ export async function createLead(req: Request, res: Response, next: NextFunction
     })
     res.status(201).json(toLeadResponse(lead))
   } catch (err) {
-    if (isUniqueEmailConflict(err)) {
-      return next(
-        new HttpError(409, 'A lead with this email already exists.', {
-          field: 'email',
-          code: 'DUPLICATE_EMAIL',
-        }),
-      )
-    }
+    const conflict = uniqueConflictError(err)
+    if (conflict) return next(conflict)
     next(err)
   }
 }
@@ -113,14 +120,8 @@ export async function updateLead(req: Request, res: Response, next: NextFunction
     })
     res.json(toLeadResponse(lead))
   } catch (err) {
-    if (isUniqueEmailConflict(err)) {
-      return next(
-        new HttpError(409, 'A lead with this email already exists.', {
-          field: 'email',
-          code: 'DUPLICATE_EMAIL',
-        }),
-      )
-    }
+    const conflict = uniqueConflictError(err)
+    if (conflict) return next(conflict)
     next(err)
   }
 }

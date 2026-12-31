@@ -121,7 +121,7 @@ function LeadFormModalContent({
             <Field label="Email" htmlFor="lead-email" required={isCreate} error={errors.email?.message} hint={isCreate ? 'Must be unique.' : 'Optional. Must be unique.'}>
               <input id="lead-email" type="email" {...register('email')} className={`input ${errors.email ? 'input-error' : ''}`} placeholder="name@company.com" aria-invalid={!!errors.email} aria-describedby={errors.email ? 'lead-email-error' : undefined} />
             </Field>
-            <Field label="Phone" htmlFor="lead-phone" required={isCreate} error={errors.phone?.message} hint={isCreate ? undefined : 'Optional. International formats ok.'}>
+            <Field label="Phone" htmlFor="lead-phone" required={isCreate} error={errors.phone?.message} hint={isCreate ? 'Must be unique. International formats ok.' : 'Optional. International formats ok.'}>
               <input id="lead-phone" type="tel" {...register('phone')} className={`input ${errors.phone ? 'input-error' : ''}`} placeholder="+91 98765 43210" aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'lead-phone-error' : undefined} />
             </Field>
           </div>
