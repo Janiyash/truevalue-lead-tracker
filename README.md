@@ -30,8 +30,8 @@ A full-stack lead tracking application for managing customer enquiries, follow-u
 ### 1. Clone and install dependencies
 
 ```bash
-git clone <repository-url>
-cd Truevalue-Lead-Tracker
+git clone https://github.com/Janiyash/truevalue-lead-tracker.git
+cd truevalue-lead-tracker
 
 npm install
 npm install --prefix server
